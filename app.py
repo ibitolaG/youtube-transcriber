@@ -71,14 +71,19 @@ def clean_filename(text):
     return text[:80] if text else "youtube_transcript"
 
 
-def get_youtube_audio_url_and_title(youtube_url):
-    ydl_options = {
-        "format": "bestaudio/best",
+def youtube_dl_options():
+    return {
+        "format": "bestaudio[protocol*=m3u8]/best[protocol*=m3u8]",
+        "extractor_args": {
+            "youtube": {"player_client": ["web_safari"]},
+        },
         "quiet": True,
         "no_warnings": True,
     }
 
-    with yt_dlp.YoutubeDL(ydl_options) as ydl:
+
+def get_youtube_audio_url_and_title(youtube_url):
+    with yt_dlp.YoutubeDL(youtube_dl_options()) as ydl:
         info = ydl.extract_info(youtube_url, download=False)
 
     title = info.get("title", "YouTube Transcript")
