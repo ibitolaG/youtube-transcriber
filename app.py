@@ -83,10 +83,13 @@ def get_youtube_audio_url_and_title(youtube_url):
 
     title = info.get("title", "YouTube Transcript")
     audio_url = info["url"]
-    return audio_url, title
+    http_headers = info.get("http_headers", {})
+    return audio_url, title, http_headers
 
 
-def prepare_audio_clip(audio_url, output_path, start_time, stop_time):
+def build_ffmpeg_command(
+    audio_url, output_path, start_time, stop_time, http_headers=None
+):
     start_seconds = time_to_seconds(start_time)
     stop_seconds = time_to_seconds(stop_time)
 
@@ -100,17 +103,37 @@ def prepare_audio_clip(audio_url, output_path, start_time, stop_time):
         "error",
         "-ss",
         start_time,
-        "-i",
-        audio_url,
-        "-t",
-        str(stop_seconds - start_seconds),
-        "-vn",
-        "-ac",
-        "1",
-        "-ar",
-        "16000",
-        str(output_path),
     ]
+
+    if http_headers:
+        header_text = "".join(
+            f"{name}: {value}\r\n" for name, value in http_headers.items()
+        )
+        command.extend(["-headers", header_text])
+
+    command.extend(
+        [
+            "-i",
+            audio_url,
+            "-t",
+            str(stop_seconds - start_seconds),
+            "-vn",
+            "-ac",
+            "1",
+            "-ar",
+            "16000",
+            str(output_path),
+        ]
+    )
+    return command
+
+
+def prepare_audio_clip(
+    audio_url, output_path, start_time, stop_time, http_headers=None
+):
+    command = build_ffmpeg_command(
+        audio_url, output_path, start_time, stop_time, http_headers
+    )
     subprocess.run(command, check=True)
 
 
@@ -252,14 +275,22 @@ if st.button("Transcribe YouTube clip", type="primary"):
         st.write(f"Clip length: {seconds_to_time(clip_length)}")
 
         with st.spinner("Getting YouTube audio..."):
-            audio_url, title = get_youtube_audio_url_and_title(youtube_url)
+            audio_url, title, http_headers = get_youtube_audio_url_and_title(
+                youtube_url
+            )
         st.success(f"Video found: {title}")
 
         with tempfile.TemporaryDirectory() as tmp:
             audio_clip_path = Path(tmp) / "youtube_clip.wav"
 
             with st.spinner("Preparing audio clip..."):
-                prepare_audio_clip(audio_url, audio_clip_path, start_time, stop_time)
+                prepare_audio_clip(
+                    audio_url,
+                    audio_clip_path,
+                    start_time,
+                    stop_time,
+                    http_headers,
+                )
 
             with st.spinner("Loading Whisper model..."):
                 pipeline, device = load_model()
