@@ -71,11 +71,23 @@ def clean_filename(text):
     return text[:80] if text else "youtube_transcript"
 
 
-def youtube_dl_options():
+def youtube_dl_options(provider_hostport):
+    provider_hostport = provider_hostport.strip()
+    if not provider_hostport:
+        raise RuntimeError(
+            "The POT provider is not configured. Deploy this app using its "
+            "Render Blueprint."
+        )
+
+    provider_url = provider_hostport
+    if not provider_url.startswith(("http://", "https://")):
+        provider_url = f"http://{provider_url}"
+
     return {
-        "format": "bestaudio[protocol*=m3u8]/best[protocol*=m3u8]",
+        "format": "bestaudio/best",
         "extractor_args": {
-            "youtube": {"player_client": ["web_safari"]},
+            "youtube": {"player_client": ["mweb"]},
+            "youtubepot-bgutilhttp": {"base_url": [provider_url]},
         },
         "quiet": True,
         "no_warnings": True,
@@ -83,7 +95,8 @@ def youtube_dl_options():
 
 
 def get_youtube_audio_url_and_title(youtube_url):
-    with yt_dlp.YoutubeDL(youtube_dl_options()) as ydl:
+    provider_hostport = os.environ.get("POT_PROVIDER_HOSTPORT", "")
+    with yt_dlp.YoutubeDL(youtube_dl_options(provider_hostport)) as ydl:
         info = ydl.extract_info(youtube_url, download=False)
 
     title = info.get("title", "YouTube Transcript")

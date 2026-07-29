@@ -1,5 +1,5 @@
 streamlit
 python-docx
 faster-whisper
-yt-dlp
-torch
+yt-dlp[default]
+bgutil-ytdlp-pot-provider==1.3.1

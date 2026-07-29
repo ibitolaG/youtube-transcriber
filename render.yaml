@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: youtube-transcriber
+    runtime: docker
+    plan: standard
+    region: frankfurt
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /_stcore/health
+    autoDeployTrigger: commit
+    maxShutdownDelaySeconds: 300
+    envVars:
+      - key: POT_PROVIDER_HOSTPORT
+        fromService:
+          type: pserv
+          name: youtube-pot-provider
+          property: hostport
+
+  - type: pserv
+    name: youtube-pot-provider
+    runtime: image
+    plan: starter
+    region: frankfurt
+    image:
+      url: docker.io/brainicism/bgutil-ytdlp-pot-provider:1.3.1-node
