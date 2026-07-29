@@ -1,0 +1,5 @@
+streamlit
+python-docx
+faster-whisper
+yt-dlp
+torch
